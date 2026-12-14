@@ -14,7 +14,7 @@ Kafka / queue ─► Consumer ─► Normalise ─► Drift detect ─► Schema
 ## Quick start (no infrastructure needed)
 ```bash
 python main.py                              # demo: 200 drifting messages via in-memory queue
-python -m unittest discover -s tests -v     # tests
+python -m unittest test_pipeline -v     # tests
 ```
 Output goes to `output/`: `warehouse.db` (SQLite table `readings`), `alerts.jsonl`, `dead_letter.jsonl`.
 
@@ -29,11 +29,11 @@ python producer.py --messages 200           # simulated devices
 ## Requirement mapping
 | Requirement | Where |
 |---|---|
-| Streaming consumer (Kafka) | `pipeline/sources.py` – `KafkaSource` (manual offset commit) + `InMemorySource` |
-| Schema management for drift (versioning / compatibility modes) | `pipeline/schema.py` – `SchemaRegistry`, modes `BACKWARD`/`FORWARD`/`FULL`/`NONE` |
-| JSON → structured records: normalisation, casting, enrichment | `pipeline/transform.py` |
-| Warehouse writes via batch / micro-batch | `pipeline/sink.py` – buffered, atomic, idempotent |
-| Monitoring & alerting for schema changes and data quality | `pipeline/monitor.py` |
+| Streaming consumer (Kafka) | `main.py` (sources section) – `KafkaSource` (manual offset commit) + `InMemorySource` |
+| Schema management for drift (versioning / compatibility modes) | `main.py` (schema section) – `SchemaRegistry`, modes `BACKWARD`/`FORWARD`/`FULL`/`NONE` |
+| JSON → structured records: normalisation, casting, enrichment | `main.py` (transform section) |
+| Warehouse writes via batch / micro-batch | `main.py` (sink section) – buffered, atomic, idempotent |
+| Monitoring & alerting for schema changes and data quality | `main.py` (monitor section) |
 
 ## Schema drift strategy
 | Drift | Handling |
@@ -60,7 +60,8 @@ python producer.py --messages 200           # simulated devices
 
 ## Layout
 ```
-main.py  producer.py  docker-compose.yml
-pipeline/{config,schema,transform,monitor,sink,sources,simulator,pipeline}.py
-tests/test_pipeline.py
+main.py             # whole pipeline: config, schema registry, transforms, monitor, sink, sources, simulator, loop
+producer.py         # Kafka producer for the simulator
+test_pipeline.py    # unit + end-to-end tests
+docker-compose.yml  requirements.txt  README.md
 ```
